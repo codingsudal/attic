@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이송하</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory:  #faf8f4;
+      --cream:  #f5f0e8;
+      --beige:  #ede5d8;
+      --butter: #e2b94a;
+      --butter-pale: #f5e9b8;
+      --text:   #2a2520;
+      --mid:    #6b5f52;
+      --dim:    #a89e92;
+      --faint:  #d8d0c4;
+      --border: #e8ddd0;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 16px; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--ivory);
+      color: var(--text);
+      min-height: 100vh;
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    /* ── CURSOR ────────────────────────────── */
+    #c-dot {
+      position: fixed; z-index: 9999;
+      width: 6px; height: 6px;
+      background: var(--text); border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+    }
+    #c-ring {
+      position: fixed; z-index: 9998;
+      width: 30px; height: 30px;
+      border: 1px solid rgba(42,37,32,0.3); border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+      transition: width .3s, height .3s, border-color .3s;
+    }
+    .hoverable:hover ~ #c-ring,
+    a:hover ~ #c-ring { width: 46px; height: 46px; }
+
+    /* ── NAV ───────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2.5rem;
+      background: rgba(250,248,244,0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem; font-weight: 400;
+      letter-spacing: .06em; color: var(--text);
+    }
+    .nav-tabs { display: flex; list-style: none; }
+    .nav-tabs button {
+      background: none; border: none; cursor: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .72rem; font-weight: 400;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--dim); padding: .3rem 1rem;
+      position: relative; transition: color .2s;
+    }
+    .nav-tabs button::after {
+      content: '';
+      position: absolute; bottom: -1px; left: 1rem; right: 1rem;
+      height: 1px; background: var(--butter);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform .25s ease;
+    }
+    .nav-tabs button:hover { color: var(--text); }
+    .nav-tabs button.active { color: var(--text); }
+    .nav-tabs button.active::after { transform: scaleX(1); }
+
+    #music-btn {
+      display: flex; align-items: center; gap: .5rem;
+      background: none; border: 1px solid var(--border);
+      border-radius: 20px; padding: .28rem .9rem;
+      font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--dim); cursor: none;
+      transition: border-color .2s, color .2s;
+    }
+    #music-btn:hover, #music-btn.on { border-color: var(--butter); color: var(--text); }
+    .mdot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--faint); transition: background .2s;
+    }
+    #music-btn.on .mdot { background: var(--butter); animation: blink 1.8s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+    /* ── SECTIONS ──────────────────────────── */
+    .pg {
+      display: none; opacity: 0; transform: translateY(10px);
+      transition: opacity .5s ease, transform .5s ease;
+      min-height: 100vh; padding-top: 60px;
+    }
+    .pg.on  { display: block; }
+    .pg.vis { opacity: 1; transform: none; }
+    #intro.on { display: flex; flex-direction: column; }
+
+    /* ── INTRO ─────────────────────────────── */
+    #intro {
+      justify-content: center; align-items: center;
+      text-align: center; position: relative; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(70px); opacity: .55;
+      animation: drift 14s ease-in-out infinite;
+    }
+    .orb-a { width:360px;height:360px; background:radial-gradient(circle,#f0d870,transparent 70%); top:10%;left:10%; animation-delay:0s; }
+    .orb-b { width:280px;height:280px; background:radial-gradient(circle,#f2e0c0,transparent 70%); bottom:15%;right:12%; animation-delay:-5s; }
+    .orb-c { width:220px;height:220px; background:radial-gradient(circle,#e8d0f0,transparent 70%); top:50%;right:25%; animation-delay:-9s; }
+    @keyframes drift {
+      0%,100%{ transform:translate(0,0) scale(1); }
+      40%    { transform:translate(18px,-12px) scale(1.04); }
+      70%    { transform:translate(-12px,8px) scale(.97); }
+    }
+    .intro-body { position:relative; z-index:1; max-width:540px; padding:2rem; }
+    .intro-poem {
+      font-family:'Cormorant Garamond',serif;
+      font-style:italic; font-weight:300;
+      font-size: clamp(1.6rem,3.5vw,2.3rem);
+      line-height:1.55; color:var(--text);
+      margin-bottom:2rem; letter-spacing:.01em;
+    }
+    .intro-name {
+      font-size:.75rem; font-weight:400;
+      letter-spacing:.22em; text-transform:uppercase;
+      color:var(--mid); margin-bottom:2.8rem;
+    }
+    .intro-btn {
+      display:inline-block; background:none;
+      border:1px solid var(--border); border-radius:24px;
+      padding:.6rem 2rem; cursor:none;
+      font-size:.7rem; letter-spacing:.14em; text-transform:uppercase;
+      color:var(--mid); transition:all .25s;
+    }
+    .intro-btn:hover { border-color:var(--butter); color:var(--text); background:rgba(226,185,74,.05); }
+    .scroll-hint {
+      position:absolute; bottom:2rem; left:50%; transform:translateX(-50%);
+      display:flex; flex-direction:column; align-items:center; gap:.35rem;
+      font-size:.62rem; letter-spacing:.14em; text-transform:uppercase;
+      color:var(--dim); z-index:1;
+      animation:nudge 2.6s ease-in-out infinite;
+    }
+    .scroll-hint-bar { width:1px; height:26px; background:linear-gradient(to bottom,transparent,var(--faint)); }
+    @keyframes nudge { 0%,100%{opacity:.5;transform:translateX(-50%) translateY(0);} 50%{opacity:1;transform:translateX(-50%) translateY(-4px);} }
+
+    /* ── ABOUT ─────────────────────────────── */
+    #about { padding: 5rem 0; }
+    .about-wrap {
+      max-width:860px; margin:0 auto; padding:0 2.5rem;
+      display:grid; grid-template-columns:200px 1fr; gap:5rem; align-items:start;
+    }
+    .about-left { position:sticky; top:90px; }
+    .about-img {
+      width:100%; aspect-ratio:3/4; border-radius:4px;
+      background:linear-gradient(155deg,#f0e0cc,#d8bea0);
+      position:relative; overflow:hidden;
+    }
+    .about-img::after {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg,rgba(255,255,248,.18) 0%,transparent 60%);
+    }
+    .about-img-cap {
+      margin-top:.7rem; text-align:center;
+      font-size:.65rem; letter-spacing:.1em; text-transform:uppercase; color:var(--dim);
+    }
+    .about-label {
+      font-size:.65rem; letter-spacing:.16em; text-transform:uppercase;
+      color:var(--dim); margin-bottom:1.6rem;
+    }
+    .about-essay {
+      font-family:'Noto Serif KR',serif; font-weight:300;
+      font-size:.98rem; line-height:2.2; color:var(--text);
+    }
+    .about-essay p { margin-bottom:1.4rem; }
+    .about-essay p:last-child { margin-bottom:0; }
+    .about-essay .em { font-style:italic; color:var(--mid); }
+    .about-meta {
+      margin-top:2.5rem; padding-top:2rem; border-top:1px solid var(--border);
+      display:grid; grid-template-columns:1fr 1fr; gap:1rem;
+    }
+    .meta-k { font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-bottom:.2rem; }
+    .meta-v { font-size:.82rem; color:var(--mid); }
+
+    /* ── ARCHIVE ───────────────────────────── */
+    #archive { padding:4.5rem 0; }
+    .archive-wrap { max-width:1060px; margin:0 auto; padding:0 2.5rem; }
+    .arc-head {
+      display:flex; justify-content:space-between; align-items:baseline;
+      margin-bottom:2.2rem;
+    }
+    .arc-title {
+      font-family:'Cormorant Garamond',serif; font-weight:300;
+      font-size:1.7rem; letter-spacing:.02em;
+    }
+    .filters { display:flex; gap:.4rem; list-style:none; }
+    .filters button {
+      background:none; border:1px solid var(--border); border-radius:20px;
+      padding:.25rem .85rem; cursor:none;
+      font-size:.68rem; letter-spacing:.06em; color:var(--dim);
+      transition:all .2s;
+    }
+    .filters button:hover { border-color:var(--mid); color:var(--text); }
+    .filters button.active { background:var(--text); border-color:var(--text); color:var(--ivory); }
+    .pgrid { columns:3; column-gap:.8rem; }
+    .pitem {
+      break-inside:avoid; margin-bottom:.8rem;
+      border-radius:4px; overflow:hidden; cursor:none;
+      position:relative;
+      transition:transform .3s ease, box-shadow .3s ease;
+    }
+    .pitem:hover { transform:scale(1.012); box-shadow:0 8px 28px rgba(42,37,32,.12); }
+    .pitem canvas { display:block; width:100%; }
+    .pitem img { display:block; width:100%; height:auto; }
+    .pitem-overlay {
+      position:absolute; inset:0; border-radius:4px;
+      background:rgba(42,37,32,0); display:flex; align-items:flex-end; padding:.8rem;
+      transition:background .3s;
+    }
+    .pitem:hover .pitem-overlay { background:rgba(42,37,32,.28); }
+    .pitem-cat {
+      font-size:.6rem; letter-spacing:.12em; text-transform:uppercase;
+      color:rgba(255,255,255,0); transition:color .3s;
+    }
+    .pitem:hover .pitem-cat { color:rgba(255,255,255,.85); }
+
+    /* ── NOTES ─────────────────────────────── */
+    #notes { padding:4.5rem 0; }
+    .notes-wrap { max-width:620px; margin:0 auto; padding:0 2.5rem; }
+    .notes-head { margin-bottom:3rem; }
+    .notes-title {
+      font-family:'Cormorant Garamond',serif; font-style:italic;
+      font-weight:300; font-size:1.7rem; margin-bottom:.4rem;
+    }
+    .notes-sub { font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); }
+    .note { padding:1.8rem 0; border-bottom:1px solid var(--border); opacity:0; transform:translateY(8px); transition:opacity .5s,transform .5s; }
+    .note.vis { opacity:1; transform:none; }
+    .note-date { font-size:.65rem; letter-spacing:.1em; color:var(--dim); margin-bottom:.7rem; }
+    .note-text { font-family:'Noto Serif KR',serif; font-weight:300; font-size:1rem; line-height:2; color:var(--text); }
+    .note-tag { display:inline-block; margin-top:.7rem; font-size:.65rem; letter-spacing:.08em; color:var(--dim); }
+    .note-tag::before { content:'— '; }
+
+    /* ── AI CHAT ───────────────────────────── */
+    #ai-btn {
+      position:fixed; bottom:1.8rem; right:1.8rem; z-index:600;
+      width:42px; height:42px; border-radius:50%;
+      background:var(--text); border:none; cursor:none;
+      display:flex; align-items:center; justify-content:center;
+      transition:transform .2s, background .2s;
+      box-shadow:0 4px 16px rgba(42,37,32,.18);
+    }
+    #ai-btn:hover { background:var(--mid); transform:scale(1.07); }
+    #ai-btn svg { width:17px; fill:var(--ivory); }
+    #ai-panel {
+      position:fixed; bottom:5.2rem; right:1.8rem; z-index:600;
+      width:290px; background:var(--cream);
+      border:1px solid var(--border); border-radius:10px;
+      box-shadow:0 8px 36px rgba(42,37,32,.1);
+      flex-direction:column; display:none;
+      opacity:0; transform:translateY(8px) scale(.97);
+      transition:opacity .25s,transform .25s;
+    }
+    #ai-panel.open { display:flex; opacity:1; transform:none; }
+    .ai-hd {
+      padding:.85rem 1.1rem; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .ai-hd-title { font-size:.7rem; letter-spacing:.08em; color:var(--mid); }
+    .ai-x { background:none; border:none; cursor:none; color:var(--dim); font-size:.95rem; line-height:1; transition:color .2s; }
+    .ai-x:hover { color:var(--text); }
+    .ai-msgs { padding:1rem 1.1rem; max-height:210px; overflow-y:auto; display:flex; flex-direction:column; gap:.7rem; scrollbar-width:none; }
+    .ai-msgs::-webkit-scrollbar { display:none; }
+    .msg { font-family:'Noto Serif KR',serif; font-weight:300; font-size:.8rem; line-height:1.85; max-width:92%; }
+    .msg.u { align-self:flex-end; background:var(--beige); padding:.45rem .75rem; border-radius:8px 8px 2px 8px; color:var(--mid); }
+    .msg.a { align-self:flex-start; color:var(--text); }
+    .ai-in-row { padding:.75rem 1rem; border-top:1px solid var(--border); display:flex; align-items:center; gap:.5rem; }
+    .ai-in { flex:1; background:none; border:none; outline:none; font-family:'DM Sans',sans-serif; font-size:.78rem; color:var(--text); }
+    .ai-in::placeholder { color:var(--faint); }
+    .ai-go { background:none; border:none; cursor:none; color:var(--dim); font-size:1rem; transition:color .2s; }
+    .ai-go:hover { color:var(--text); }
+
+    /* ── LIGHTBOX ──────────────────────────── */
+    #lb {
+      position:fixed; inset:0; z-index:700;
+      background:rgba(22,18,14,.9);
+      display:none; align-items:center; justify-content:center;
+      opacity:0; transition:opacity .3s;
+    }
+    #lb.open { display:flex; opacity:1; }
+    #lb-close {
+      position:absolute; top:1.5rem; right:1.8rem;
+      background:none; border:none; cursor:none;
+      color:rgba(255,255,255,.5); font-size:1.3rem; transition:color .2s;
+    }
+    #lb-close:hover { color:#fff; }
+    #lb-canvas { max-width:82vw; max-height:84vh; border-radius:4px; }
+
+    /* ── RESPONSIVE ────────────────────────── */
+    @media(max-width:700px){
+      nav { padding:0 1.2rem; }
+      .nav-tabs button { padding:.3rem .55rem; font-size:.65rem; }
+      #music-btn { display:none; }
+      .about-wrap { grid-template-columns:1fr; gap:2rem; padding:0 1.5rem; }
+      .about-left { position:static; display:flex; align-items:flex-start; gap:1.2rem; }
+      .about-img { width:90px; flex-shrink:0; aspect-ratio:3/4; }
+      .archive-wrap, .notes-wrap { padding:0 1.2rem; }
+      .pgrid { columns:2; }
+      .arc-head { flex-direction:column; gap:1rem; }
+      #ai-panel { width:calc(100vw - 2.4rem); right:1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="c-dot"></div>
+<div id="c-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">이송하</div>
+  <ul class="nav-tabs">
+    <li><button class="active" data-pg="intro">Intro</button></li>
+    <li><button data-pg="about">About</button></li>
+    <li><button data-pg="archive">Archive</button></li>
+    <li><button data-pg="notes">Notes</button></li>
+  </ul>
+  <button id="music-btn"><span class="mdot"></span><span id="mlabel">ambient</span></button>
+</nav>
+
+<!-- INTRO -->
+<section class="pg on vis" id="intro">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+  <div class="intro-body">
+    <p class="intro-poem">소박하고 따듯한,<br>나의 사랑하는 생활</p>
+    <p class="intro-name">Lee Song-ha &nbsp;·&nbsp; 이송하</p>
+    <button class="intro-btn" data-pg="about">들어오기</button>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-hint-bar"></div>scroll
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="pg" id="about">
+  <div class="about-wrap">
+    <div class="about-left">
+      <div class="about-img"></div>
+      <p class="about-img-cap">Seoul, 2024</p>
+    </div>
+    <div>
+      <p class="about-label">About</p>
+      <div class="about-essay">
+        <p>클라우드 위에서 코드를 짓는 사람.<br>작은 것들이 아름답다고 생각하는 사람.</p>
+        <p>숙명여자대학교 인공지능공학부를 졸업했습니다. 네트워크와 클라우드 사이 어딘가에서, 세상이 더 잘 연결되도록 일하고 있습니다.</p>
+        <p><span class="em">좋아하는 것들</span> — 조용한 카페, 창가의 빛, 잘 만들어진 파이프라인, 이름 모를 음악.</p>
+        <p>기술이 시가 될 수 있다고 믿습니다. 자동화된 배포가 한 편의 문장처럼 매끄럽게 흘러가는 순간을 좋아합니다.</p>
+      </div>
+      <div class="about-meta">
+        <div><p class="meta-k">학교</p><p class="meta-v">숙명여자대학교</p></div>
+        <div><p class="meta-k">전공</p><p class="meta-v">인공지능공학부</p></div>
+        <div><p class="meta-k">분야</p><p class="meta-v">Cloud · Network · CI/CD</p></div>
+        <div><p class="meta-k">자격증</p><p class="meta-v">SQLD</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHIVE -->
+<section class="pg" id="archive">
+  <div class="archive-wrap">
+    <div class="arc-head">
+      <h2 class="arc-title">Photo Archive</h2>
+      <ul class="filters">
+        <li><button class="active" data-f="all">All</button></li>
+        <li><button data-f="portrait">Portrait</button></li>
+        <li><button data-f="cafe">Cafe</button></li>
+        <li><button data-f="travel">Travel</button></li>
+        <li><button data-f="daily">Daily</button></li>
+      </ul>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+</section>
+
+<!-- NOTES -->
+<section class="pg" id="notes">
+  <div class="notes-wrap">
+    <div class="notes-head">
+      <h2 class="notes-title">Emotional Notes</h2>
+      <p class="notes-sub">단편들 · fragments</p>
+    </div>
+    <div id="note-list"></div>
+  </div>
+</section>
+
+<!-- LIGHTBOX -->
+<div id="lb">
+  <button id="lb-close">✕</button>
+  <canvas id="lb-canvas"></canvas>
+  <img id="lb-img" style="display:none;max-width:82vw;max-height:84vh;border-radius:4px;object-fit:contain;" />
+</div>
+
+<!-- AI -->
+<button id="ai-btn">
+  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.02 2 11c0 2.76 1.3 5.22 3.34 6.9L4 22l4.36-2.18C9.53 20.27 10.74 20.5 12 20.5c5.52 0 10-4.02 10-9s-4.48-9-10-9z"/></svg>
+</button>
+<div id="ai-panel">
+  <div class="ai-hd">
+    <span class="ai-hd-title">무엇이든 물어보세요</span>
+    <button class="ai-x" id="ai-x">✕</button>
+  </div>
+  <div class="ai-msgs" id="ai-msgs">
+    <div class="msg a">안녕하세요. 저는 이송하의 작은 분신이에요.<br>무엇이 궁금하신가요?</div>
+  </div>
+  <div class="ai-in-row">
+    <input class="ai-in" id="ai-in" placeholder="무언가를 물어보세요…" />
+    <button class="ai-go" id="ai-go">↑</button>
+  </div>
+</div>
+
+<script>
+/* CURSOR */
+const cdot = document.getElementById('c-dot');
+const cring = document.getElementById('c-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => {
+  mx=e.clientX; my=e.clientY;
+  cdot.style.left=mx+'px'; cdot.style.top=my+'px';
+  const el = document.elementFromPoint(mx, my);
+  const hover = el && (el.closest('button,a,[data-pg],[data-f]'));
+  cring.style.width  = hover ? '44px' : '30px';
+  cring.style.height = hover ? '44px' : '30px';
+  cring.style.borderColor = hover ? 'rgba(226,185,74,.6)' : 'rgba(42,37,32,.28)';
+});
+(function loop(){ rx+=(mx-rx)*.13; ry+=(my-ry)*.13; cring.style.left=rx+'px'; cring.style.top=ry+'px'; requestAnimationFrame(loop); })();
+
+/* TABS */
+function show(id) {
+  document.querySelectorAll('.pg').forEach(s => s.classList.remove('on','vis'));
+  document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.toggle('active', b.dataset.pg===id));
+  const t = document.getElementById(id);
+  t.classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('vis')));
+  window.scrollTo(0,0);
+  if (id==='notes') revealNotes();
+}
+document.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => show(b.dataset.pg)));
+
+/* MUSIC */
+let actx=null, mgain=null, playing=false;
+const mbtn = document.getElementById('music-btn');
+function startAudio() {
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  mgain = actx.createGain(); mgain.gain.value=0; mgain.connect(actx.destination);
+  [[130.81,.1],[164.81,.08],[196,.08],[246.94,.06],[261.63,.05],[329.63,.04],[392,.04]].forEach(([f,g],i)=>{
+    const o=actx.createOscillator(), gn=actx.createGain(), fl=actx.createBiquadFilter();
+    o.type='sine'; o.frequency.value=f+(Math.random()-.5)*.4;
+    gn.gain.value=g; fl.type='lowpass'; fl.frequency.value=700+i*30;
+    const lfo=actx.createOscillator(), lg=actx.createGain();
+    lfo.frequency.value=.07+i*.015; lg.gain.value=.25;
+    lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+    o.connect(fl); fl.connect(gn); gn.connect(mgain); o.start();
+  });
+  mgain.gain.setTargetAtTime(.06, actx.currentTime, 2.5);
+}
+mbtn.addEventListener('click', () => {
+  if (!playing) {
+    if (!actx) startAudio(); else { actx.resume(); mgain.gain.setTargetAtTime(.06,actx.currentTime,1.5); }
+    playing=true; mbtn.classList.add('on'); document.getElementById('mlabel').textContent='playing';
+  } else {
+    mgain.gain.setTargetAtTime(0,actx.currentTime,1.5); playing=false;
+    mbtn.classList.remove('on'); document.getElementById('mlabel').textContent='ambient';
+  }
+});
+
+/* PHOTOS */
+const photos = [
+  {cat:'portrait',src:'ikari.png'},
+  {cat:'portrait',h:360,g:['#f4e0d0','#d8b898']},
+  {cat:'cafe',    h:280,g:['#e8d4a0','#c8a060']},
+  {cat:'travel',  h:330,g:['#c8d8e8','#98b8d0']},
+  {cat:'portrait',h:420,g:['#f0d4c4','#d0a888']},
+  {cat:'daily',   h:260,g:['#e4dcd4','#c4b8b0']},
+  {cat:'cafe',    h:350,g:['#d8c8a0','#b8a068']},
+  {cat:'travel',  h:300,g:['#c8d8c4','#98b898']},
+  {cat:'daily',   h:390,g:['#f0e4d8','#d8c4b0']},
+  {cat:'portrait',h:310,g:['#f4dce4','#d8b4c0']},
+  {cat:'cafe',    h:270,g:['#e0d0b0','#c0a870']},
+  {cat:'travel',  h:320,g:['#d0dce8','#a8c0d4']},
+  {cat:'daily',   h:360,g:['#dce0d8','#b8c0b0']},
+];
+const catLabel = {portrait:'Portrait',cafe:'Cafe',travel:'Travel',daily:'Daily'};
+
+function drawCanvas(cv, g, noise=10) {
+  const ctx=cv.getContext('2d'), w=cv.width, h=cv.height;
+  const gr=ctx.createLinearGradient(0,0,w,h);
+  gr.addColorStop(0,g[0]); gr.addColorStop(1,g[1]);
+  ctx.fillStyle=gr; ctx.fillRect(0,0,w,h);
+  const id=ctx.getImageData(0,0,w,h);
+  for(let i=0;i<id.data.length;i+=4){
+    const n=(Math.random()-.5)*noise;
+    id.data[i]=Math.min(255,Math.max(0,id.data[i]+n));
+    id.data[i+1]=Math.min(255,Math.max(0,id.data[i+1]+n));
+    id.data[i+2]=Math.min(255,Math.max(0,id.data[i+2]+n));
+  }
+  ctx.putImageData(id,0,0);
+  const lk=ctx.createRadialGradient(w*.2,h*.15,0,w*.2,h*.15,w*.65);
+  lk.addColorStop(0,'rgba(255,255,248,.2)'); lk.addColorStop(1,'rgba(255,255,248,0)');
+  ctx.fillStyle=lk; ctx.fillRect(0,0,w,h);
+}
+
+function renderGrid(filter) {
+  const grid=document.getElementById('pgrid'); grid.innerHTML='';
+  const list=filter==='all'?photos:photos.filter(p=>p.cat===filter);
+  list.forEach((p,i)=>{
+    const div=document.createElement('div'); div.className='pitem'; div.dataset.cat=p.cat;
+    let media;
+    if (p.src) {
+      media=document.createElement('img'); media.src=p.src; media.alt=catLabel[p.cat]||'';
+    } else {
+      media=document.createElement('canvas'); media.width=400; media.height=p.h;
+      drawCanvas(media,p.g);
+    }
+    const ov=document.createElement('div'); ov.className='pitem-overlay';
+    ov.innerHTML=`<span class="pitem-cat">${catLabel[p.cat]}</span>`;
+    div.appendChild(media); div.appendChild(ov);
+    div.addEventListener('click',()=>openLb(p));
+    div.style.cssText='opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s';
+    grid.appendChild(div);
+    setTimeout(()=>{ div.style.opacity=1; div.style.transform='none'; }, i*55);
+  });
+}
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); renderGrid(b.dataset.f);
+}));
+renderGrid('all');
+
+/* LIGHTBOX */
+const lb=document.getElementById('lb'), lbcv=document.getElementById('lb-canvas'), lbimg=document.getElementById('lb-img'), lbx=document.getElementById('lb-close');
+function openLb(p){
+  if (p.src) {
+    lbcv.style.display='none'; lbimg.style.display='block';
+    lbimg.src=p.src;
+  } else {
+    lbimg.style.display='none'; lbcv.style.display='block';
+    lbcv.width=800; lbcv.height=p.h*2.2;
+    lbcv.style.maxWidth='82vw'; lbcv.style.maxHeight='84vh'; lbcv.style.width='auto'; lbcv.style.height='auto';
+    drawCanvas(lbcv,p.g,6);
+  }
+  lb.style.display='flex'; requestAnimationFrame(()=>lb.classList.add('open'));
+}
+lbx.addEventListener('click',()=>{ lb.classList.remove('open'); setTimeout(()=>lb.style.display='none',300); });
+lb.addEventListener('click',e=>{ if(e.target===lb) lbx.click(); });
+
+/* NOTES */
+const noteData = [
+  {date:'2024. 11.',text:'좋아하는 것들을 기억하는 방식으로, 나는 사진을 찍는다.',tag:'archive'},
+  {date:'2024. 9.', text:'어떤 오후는 유독 노랗다. 카페 창가에 앉아, 아무것도 하지 않아도 되는 시간.',tag:'daily'},
+  {date:'2024. 8.', text:'네트워크가 연결되는 순간처럼, 사람과 사람도 어느 날 갑자기 연결된다.',tag:'thought'},
+  {date:'2024. 6.', text:'여행지의 공기는 왜 다르게 느껴질까. 아마도 낯섦이 감각을 깨우기 때문일 것이다.',tag:'travel'},
+  {date:'2024. 4.', text:'코드가 잘 짜여졌을 때의 그 기분 — 마치 문장이 리듬을 타는 것처럼.',tag:'work'},
+  {date:'2024. 2.', text:'조용한 음악과 따뜻한 커피. 이것으로 충분한 날이 있다.',tag:'daily'},
+];
+const nl=document.getElementById('note-list');
+noteData.forEach(n=>{
+  const d=document.createElement('div'); d.className='note';
+  d.innerHTML=`<p class="note-date">${n.date}</p><p class="note-text">${n.text}</p><span class="note-tag">${n.tag}</span>`;
+  nl.appendChild(d);
+});
+function revealNotes(){
+  document.querySelectorAll('.note').forEach((n,i)=>{
+    n.classList.remove('vis');
+    setTimeout(()=>n.classList.add('vis'), i*110);
+  });
+}
+
+/* AI */
+const aipanel=document.getElementById('ai-panel');
+let panelOpen=false;
+function togglePanel(){
+  panelOpen=!panelOpen;
+  if(panelOpen){ aipanel.style.display='flex'; requestAnimationFrame(()=>aipanel.classList.add('open')); }
+  else{ aipanel.classList.remove('open'); setTimeout(()=>aipanel.style.display='none',260); }
+}
+document.getElementById('ai-btn').addEventListener('click',togglePanel);
+document.getElementById('ai-x').addEventListener('click',togglePanel);
+
+const replies = [
+  '빛이 기울어질 때가 제일 좋아요. 그 시간엔 모든 것이 조금 더 아름답게 보이거든요.',
+  '클라우드는 구름과 닮았어요. 어디서나 존재하지만 쉽게 잡을 수 없는 것.',
+  '코드 한 줄을 완성했을 때의 만족감은, 좋은 문장을 쓴 것과 비슷해요.',
+  '좋아하는 카페가 있어요. 창가 자리가 항상 비어 있는 것처럼 느껴지는 곳이요.',
+  '여행은 낯선 것들을 수집하는 일이에요. 공기, 소리, 빛의 각도 같은 것들.',
+  '음악은 공간을 채우는 방식 중 가장 우아한 것이라 생각해요.',
+  '조용한 것들이 사실 가장 힘이 세요. 물이나 빛처럼.',
+  '기술을 배우는 일과 언어를 배우는 일은 닮아 있어요. 둘 다 세계를 넓혀주니까요.',
+  '오늘 좋았던 작은 것 하나를 기억해두는 게 습관이에요.',
+  '파이프라인이 완벽하게 작동할 때, 조용한 성취감이 있어요.',
+];
+function getReply(t){
+  const l=t.toLowerCase();
+  if(l.includes('커피')||l.includes('카페')) return '좋아하는 카페가 있어요. 창가 자리가 항상 비어 있는 것처럼 느껴지는 곳이요.';
+  if(l.includes('여행')) return '여행은 낯선 것들을 수집하는 일이에요. 공기, 소리, 빛의 각도 같은 것들.';
+  if(l.includes('코드')||l.includes('개발')) return '코드 한 줄을 완성했을 때의 만족감은, 좋은 문장을 쓴 것과 비슷해요.';
+  if(l.includes('클라우드')) return '클라우드는 구름과 닮았어요. 어디서나 존재하지만 쉽게 잡을 수 없는 것.';
+  if(l.includes('음악')) return '음악은 공간을 채우는 방식 중 가장 우아한 것이라 생각해요.';
+  if(l.includes('안녕')) return '안녕하세요. 어떤 이야기를 나눠볼까요?';
+  return replies[Math.floor(Math.random()*replies.length)];
+}
+function addMsg(text,role){
+  const msgs=document.getElementById('ai-msgs');
+  const d=document.createElement('div'); d.className='msg '+role; d.textContent=text;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function send(){
+  const inp=document.getElementById('ai-in'), t=inp.value.trim(); if(!t) return;
+  addMsg(t,'u'); inp.value='';
+  setTimeout(()=>addMsg(getReply(t),'a'), 550+Math.random()*350);
+}
+document.getElementById('ai-go').addEventListener('click',send);
+document.getElementById('ai-in').addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
+</script>
+</body>
+</html>
